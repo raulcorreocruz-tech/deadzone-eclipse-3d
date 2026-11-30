@@ -57,7 +57,7 @@ function patchClient(html){
   if(target<0)throw Error('Missing family character runtime anchor');
   html=html.slice(0,target)+v546+'\n'+html.slice(target);
  }
- if(!html.includes('DEAD_ZONE_PATCH_528')){
+ if(!html.includes('DEAD_ZONE_WORLD_REALISM_528')){
   const target=html.indexOf('function dzGun(){');
   if(target<0)throw Error('Missing world realism insertion anchor');
   html=html.slice(0,target)+v528+'\n'+html.slice(target);
