@@ -14,7 +14,7 @@ const crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 
 const HOST=String(process.env.UPSTREAM_URL||'https://deadzone-eclipse-coop.onrender.com').replace(/\/$/,'');
-const VERSION='5.25.27';
+const VERSION='5.25.28';
 const PORT=Number(process.env.PORT||10000);
 const SNAPSHOT=path.join(__dirname,'snapshot');
 const ENGINE_SNAPSHOT=path.join(SNAPSHOT,'index.html');
@@ -31,6 +31,7 @@ if(start<0||end<=start)throw Error('Missing 5.25.24 client patch runtime');
 const v544=JSON.parse(baseSource.slice(start+' const runtime='.length,end));
 const v545=fs.readFileSync(path.join(__dirname,'rubo-client-runtime.js'),'utf8');
 const v546=fs.readFileSync(path.join(__dirname,'playable-family-v546.js'),'utf8');
+const v528=fs.readFileSync(path.join(__dirname,'world-realism-v528.js'),'utf8');
 const safeJson=(s)=>{try{return JSON.parse(s)}catch{return null}};
 const goodCoord=n=>typeof n==='number'&&Number.isFinite(n)&&n>=-100&&n<=100;
 function patchClient(html){
@@ -40,8 +41,8 @@ function patchClient(html){
   const index=html.indexOf('function dzGun(){');
   html=html.slice(0,index)+v544+'\n'+html.slice(index);
  }
- const notes={version:VERSION,date:'27 nov 2026',title:'RUBO Y SU HERMANO · PERSONAJES JUGABLES',detail:'El hermano se une al selector como personaje jugable. Ambos personajes mantienen 8 orientaciones, 9 tipos de animación, perfil izquierdo y derecho y vista trasera al subir. Se protege el disparo real frente a fallos de efectos visuales y se comprueba la generación de proyectiles. Conserva las estadísticas y el cooperativo.'};
- if(html.includes('const DZ538_RELEASES=[')&&!html.includes('"version":"'+VERSION+'","date":"27 nov 2026"')){
+ const notes={version:VERSION,date:'30 nov 2026',title:'ESCENARIO 3D MÁS REALISTA · ZOMBIS VARIADOS',detail:'Nueva ambientación 3D por zonas: coches abandonados, contenedores oxidados, farolas, barreras de hormigón, bancos, palés, cajas, charcos y escombros. Los infectados humanoides existentes reciben cuatro variaciones de ropa y colores más naturales, con heridas y accesorios ligeros. La decoración mantiene posiciones idénticas en cooperativo, respeta puertas y puntos de inicio, y se adapta a la calidad gráfica móvil/PC. No se modifican las cuentas, puntuaciones ni la sincronización multijugador.'};
+ if(html.includes('const DZ538_RELEASES=[')&&!html.includes('"version":"'+VERSION+'","date":"30 nov 2026"')){
   html=html.replace('const DZ538_RELEASES=[','const DZ538_RELEASES=['+JSON.stringify(notes)+',');
  }
  if(!html.includes('DEAD_ZONE_PATCH_545')){
@@ -55,6 +56,11 @@ function patchClient(html){
   const target=html.indexOf('function dzGun(){');
   if(target<0)throw Error('Missing family character runtime anchor');
   html=html.slice(0,target)+v546+'\n'+html.slice(target);
+ }
+ if(!html.includes('DEAD_ZONE_PATCH_528')){
+  const target=html.indexOf('function dzGun(){');
+  if(target<0)throw Error('Missing world realism insertion anchor');
+  html=html.slice(0,target)+v528+'\n'+html.slice(target);
  }
  const gameWsUrl="new WebSocket(proto+'//'+location.host+'/ws')";
  if(html.includes(gameWsUrl))html=html.replace(gameWsUrl,"new WebSocket('wss://deadzone-rubo-eclipse-3d.onrender.com/ws')");
