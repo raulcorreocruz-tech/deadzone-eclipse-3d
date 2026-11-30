@@ -1,7 +1,7 @@
 
 // DEAD_ZONE_COOP_UPGRADE_529 — shared doors, visible shooting, five-slot inventory,
 // true rideable 3D motorcycle and strictly pixel-only survivor skins.
-const DZ529={version:'5.25.29',fx:[],fxMade:0,fxReceived:0,skinHidden:0,
+const DZCOOP29={version:'5.25.29',fx:[],fxMade:0,fxReceived:0,skinHidden:0,
  motorLocal:null,motorRemote:new WeakMap(),motorActors:new Set(),motorBuilt:0,
  gatePending:null,gateOpened:0,quickbar:null,editOrder:false,slotChanged:0,errors:0,quality:'auto'};
 function dz529Pixel(root){
@@ -36,7 +36,7 @@ function dz529MaskActor(root,pixel){
    for(let p=obj.parent;p&&p!==root;p=p.parent){if(p===allowed)held=true;if(p===arms)inGrip=true}
    if(inGrip)return; // grip's parent visibility restores correctly for 3D avatars
    if(!held){
-    if(obj.userData.dz531Preserve===true)DZ529.skinHidden++;
+    if(obj.userData.dz531Preserve===true)DZCOOP29.skinHidden++;
     obj.visible=held;
    }
   });
@@ -59,9 +59,9 @@ dz531EnsurePixelOnly=function(){
  const out=dz529PriorMask();
  dz529MaskActor(hero,dz529Pixel(hero));
  for(const ally of allies.values())dz529MaskActor(ally,dz529Pixel(ally));
- window.__DZ529_SKINS={localPixel:dz529Pixel(hero),localBodyVisible:!!hero.userData?.body?.visible,
+ window.__DZCOOP29_SKINS={localPixel:dz529Pixel(hero),localBodyVisible:!!hero.userData?.body?.visible,
   localSoldierVisible:!!DZ46.actor?.visible,remotePixel:[...allies.values()].filter(dz529Pixel).length,
-  preservedArmorHidden:DZ529.skinHidden};
+  preservedArmorHidden:DZCOOP29.skinHidden};
  return out;
 };
 // Long-lived actual moving projectiles, not a 0.12-second instantaneous line.
@@ -69,7 +69,7 @@ const dz529ShotGeo=new THREE.CylinderGeometry(.07,.08,1.2,7);
 const dz529BallGeo=new THREE.IcosahedronGeometry(.2,0);
 const dz529ShotAxis=new THREE.Vector3(0,1,0);
 function dz529FxMake(x,z,a,weapon,burst=false){
- if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(a)||DZ529.fx.length>(MOBILE_MODE?35:85))return;
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(a)||DZCOOP29.fx.length>(MOBILE_MODE?35:85))return;
  const category=String(weapon||'').toLowerCase();
  const energy=/pollo|omni|rayo|portal|electric|hielo|tormenta|hurac[aá]n|fumaweed|fuego|especial|cross|crucifijo|ghoul|pokeball|chaparr[oó]n/.test(category)||burst;
  const color=dz544AllowedColor(weapon);
@@ -81,8 +81,8 @@ function dz529FxMake(x,z,a,weapon,burst=false){
  if(!energy)mesh.quaternion.setFromUnitVectors(dz529ShotAxis,new THREE.Vector3(dx,0,dz));
  else mesh.scale.setScalar(burst?2.45:1.9);
  mesh.renderOrder=10;mesh.frustumCulled=false;scene.add(mesh);
- DZ529.fx.push({mesh,dx,dz,age:0,life:energy?.64:.52,energy,burst});
- DZ529.fxMade++;
+ DZCOOP29.fx.push({mesh,dx,dz,age:0,life:energy?.64:.52,energy,burst});
+ DZCOOP29.fxMade++;
 }
 const dz529PriorVisualShot=dz544VisualShot;
 dz544VisualShot=function(x,z,a,weapon,remote){
@@ -96,11 +96,11 @@ function dz529SpecialBurst(x,z,a,weapon){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.12,7,MOBILE_MODE?10:17),material);
  ring.position.set(x+Math.sin(a)*1.2,1.6,z+Math.cos(a)*1.2);
  ring.rotation.y=a;ring.renderOrder=11;scene.add(ring);
- DZ529.fx.push({mesh:ring,dx:Math.sin(a)*.25,dz:Math.cos(a)*.25,age:0,life:.45,ring:true});
+ DZCOOP29.fx.push({mesh:ring,dx:Math.sin(a)*.25,dz:Math.cos(a)*.25,age:0,life:.45,ring:true});
 }
 function dz529TickFx(dt){
- for(let i=DZ529.fx.length-1;i>=0;i--){
-  const f=DZ529.fx[i];f.age+=dt;
+ for(let i=DZCOOP29.fx.length-1;i>=0;i--){
+  const f=DZCOOP29.fx[i];f.age+=dt;
   const speed=f.burst?24:f.energy?31:43;
   f.mesh.position.x+=f.dx*speed*dt;
   f.mesh.position.z+=f.dz*speed*dt;
@@ -111,7 +111,7 @@ function dz529TickFx(dt){
    scene.remove(f.mesh);
    if(f.ring)f.mesh.geometry.dispose();
    f.mesh.material.dispose();
-   DZ529.fx.splice(i,1);
+   DZCOOP29.fx.splice(i,1);
   }
  }
 }
@@ -135,13 +135,13 @@ function dz529OpenDoor(gateId){
  if(!q||q.opened)return false;
  q.opened=true;q.group.visible=false;
  if(typeof DZ41!=='undefined'&&DZ41.nav)DZ41.nav.ready=false;
- DZ529.gateOpened++;
+ DZCOOP29.gateOpened++;
  return true;
 }
 function dz529TryDoor(q){
  if(!q||q.opened)return;
- if(DZ529.gatePending){
-  if(DZ529.gatePending===q.doorId)notify('ABRIENDO PUERTA · ESPERANDO SERVIDOR',1);
+ if(DZCOOP29.gatePending){
+  if(DZCOOP29.gatePending===q.doorId)notify('ABRIENDO PUERTA · ESPERANDO SERVIDOR',1);
   return;
  }
  if(player.points<q.cost){notify('NECESITAS '+q.cost+' PUNTOS',1.8);return}
@@ -152,7 +152,7 @@ function dz529TryDoor(q){
  netSend({type:'state',x:player.x,z:player.z,a:player.angle,hp:player.hp,weapon:weapon()?.name||'',
   skin:DZ43.skin,moving:false,downed:!!DZ55.downed,bike:player.moto>0});
  netSend({type:'dz529GateOpen',gateId:q.doorId});
- DZ529.gatePending=q.doorId;notify('SOLICITANDO APERTURA COMPARTIDA...',1.4);
+ DZCOOP29.gatePending=q.doorId;notify('SOLICITANDO APERTURA COMPARTIDA...',1.4);
 }
 const dz529PriorInteract=interact;
 interact=function(...args){
@@ -233,15 +233,15 @@ function dz529Motorcycle(){
  tube(dz529MotoMat.steel,.50,.93,-.62,1.42,Math.PI/2,0);
  box(dz529MotoMat.frame,.46,.74,-.05,.14,.12,.49);
  root.userData.wheels=rolls;
- DZ529.motorBuilt++;
+ DZCOOP29.motorBuilt++;
  return root;
 }
 function dz529MotorRender(actor,on,remote,dt){
- let group=remote?DZ529.motorRemote.get(actor):DZ529.motorLocal;
+ let group=remote?DZCOOP29.motorRemote.get(actor):DZCOOP29.motorLocal;
  if(on&&!group){
   group=dz529Motorcycle();scene.add(group);
-  if(remote){DZ529.motorRemote.set(actor,group);DZ529.motorActors.add(actor)}
-  else DZ529.motorLocal=group;
+  if(remote){DZCOOP29.motorRemote.set(actor,group);DZCOOP29.motorActors.add(actor)}
+  else DZCOOP29.motorLocal=group;
  }
  if(!group)return;
  group.visible=on&&playing;
@@ -259,9 +259,9 @@ function dz529MotorTick(dt){
  dz529MotorRender(hero,on,false,dt);
  if(!on&&player.car<=0&&player.tower<=0&&player.heli<=0&&hero.position.y===.43)hero.position.y=0;
  for(const actor of allies.values())dz529MotorRender(actor,!!actor.userData.dz529Bike,true,dt);
- for(const actor of DZ529.motorActors)if(![...allies.values()].includes(actor)){
-  const group=DZ529.motorRemote.get(actor);if(group)scene.remove(group);
-  DZ529.motorRemote.delete(actor);DZ529.motorActors.delete(actor);
+ for(const actor of DZCOOP29.motorActors)if(![...allies.values()].includes(actor)){
+  const group=DZCOOP29.motorRemote.get(actor);if(group)scene.remove(group);
+  DZCOOP29.motorRemote.delete(actor);DZCOOP29.motorActors.delete(actor);
  }
 }
 // Five persistent inventory positions. Mouse drag-and-drop reorders slots;
@@ -278,7 +278,7 @@ function dz529Move(from,to){
  const selected=player.slots[player.active];
  const moved=player.slots.splice(from,1)[0];player.slots.splice(to,0,moved);
  player.active=Math.max(0,player.slots.indexOf(selected));
- DZ529.slotChanged++;dz529DrawBars(true);dzGun();
+ DZCOOP29.slotChanged++;dz529DrawBars(true);dzGun();
 }
 const dz529PriorChangeWeapon=changeWeapon;
 changeWeapon=function(id){
@@ -294,7 +294,7 @@ changeWeapon=function(id){
   player.reload=0;player.cool=0;
   refreshWeaponModel(true);dzGun();
  }
- DZ544.replacement=null;DZ529.slotChanged++;updateHud();dz529DrawBars(true);
+ DZ544.replacement=null;DZCOOP29.slotChanged++;updateHud();dz529DrawBars(true);
 };
 function dz529MakeSlot(i,kind){
  const wid=player.slots[i],has=Number.isInteger(wid),name=has?(weapons[wid]?.name||'ARMA'):'VACÍO';
@@ -316,7 +316,7 @@ function dz529MakeSlot(i,kind){
   btn.addEventListener('drop',e=>{e.preventDefault();const n=Number(e.dataTransfer?.getData('text/plain'));dz529Move(n,i)});
  }
  area.append(btn);
- if(has&&DZ529.editOrder){
+ if(has&&DZCOOP29.editOrder){
   const left=document.createElement('button');left.textContent='◀';left.className='dz529-shift';left.title='Mover a la izquierda';
   left.onclick=()=>dz529Move(i,i-1);
   const right=document.createElement('button');right.textContent='▶';right.className='dz529-shift';right.title='Mover a la derecha';
@@ -325,24 +325,24 @@ function dz529MakeSlot(i,kind){
  return area;
 }
 function dz529DrawBars(force=false){
- if(!DZ529.quickbar){
+ if(!DZCOOP29.quickbar){
   const bar=document.createElement('div');bar.id='dz529-hotbar';
   const edit=document.createElement('button');edit.type='button';edit.id='dz529-edit-order';edit.textContent='⇄';
   edit.title='Editar orden de las armas';edit.onclick=()=>{
-   DZ529.editOrder=!DZ529.editOrder;dz529DrawBars(true);
+   DZCOOP29.editOrder=!DZCOOP29.editOrder;dz529DrawBars(true);
   };
   const slots=document.createElement('div');slots.id='dz529-hotbar-slots';bar.append(slots,edit);
-  document.body.append(bar);DZ529.quickbar=bar;
+  document.body.append(bar);DZCOOP29.quickbar=bar;
  }
- DZ529.quickbar.style.display=playing?'flex':'none';
- const signature=JSON.stringify([player.slots,player.active,DZ544.replacement,DZ529.editOrder,playing]);
- if(!force&&DZ529.quickbar.dataset.signature===signature)return;
- DZ529.quickbar.dataset.signature=signature;
+ DZCOOP29.quickbar.style.display=playing?'flex':'none';
+ const signature=JSON.stringify([player.slots,player.active,DZ544.replacement,DZCOOP29.editOrder,playing]);
+ if(!force&&DZCOOP29.quickbar.dataset.signature===signature)return;
+ DZCOOP29.quickbar.dataset.signature=signature;
  const container=$('dz529-hotbar-slots');container.replaceChildren();
  for(let i=0;i<5;i++)container.append(dz529MakeSlot(i,'game'));
  const edit=$('dz529-edit-order');
- edit.textContent=DZ529.editOrder?'✓':'⇄';
- edit.title=DZ529.editOrder?'Terminar edición':'Editar orden de ranuras · mantener arma para arrastrar en PC';
+ edit.textContent=DZCOOP29.editOrder?'✓':'⇄';
+ edit.title=DZCOOP29.editOrder?'Terminar edición':'Editar orden de ranuras · mantener arma para arrastrar en PC';
  if(!DZ544.slotHUD){
   const header=$('shopModal')?.querySelector('.panelTop')||$('shopModal')?.querySelector('.panel');
   if(header){DZ544.slotHUD=document.createElement('div');DZ544.slotHUD.id='dz544-slots';
@@ -385,43 +385,43 @@ function dz529Socket(ws){
  ws.addEventListener('message',e=>{
   let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='dz544Fx'&&m.id!==coop.id){
-   DZ529.fxReceived++;
+   DZCOOP29.fxReceived++;
    if(m.kind==='special'||m.kind==='beam'||m.kind==='storm')dz529SpecialBurst(m.x,m.z,m.a,m.weapon||'Arma especial');
   }
   if(m.type==='state'&&m.id!==coop.id){
    const ally=allies.get(m.id);if(ally)ally.userData.dz529Bike=!!m.bike;
   }
   if(m.type==='dz529GateOpened'){
-   DZ529.gatePending=null;dz529OpenDoor(m.gateId);
+   DZCOOP29.gatePending=null;dz529OpenDoor(m.gateId);
    if(m.by===coop.id&&m.charged&&Number.isSafeInteger(m.balance)){
     player.points=m.balance;updateHud();notify('PUERTA ABIERTA PARA TODO EL EQUIPO',2.4);
    }else if(m.charged){notify('TU COMPAÑERO HA ABIERTO UNA PUERTA',1.9)}
   }
   if(m.type==='dz529GateRejected'){
-   DZ529.gatePending=null;
+   DZCOOP29.gatePending=null;
    if(Number.isSafeInteger(m.balance)&&coop.guest)player.points=m.balance;
    notify(String(m.reason||'NO SE PUEDE ABRIR LA PUERTA'),2.3);updateHud();
   }
   if(m.type==='dz529GateState'&&Array.isArray(m.gates))for(const id of m.gates)dz529OpenDoor(id);
-  if(m.type==='roomStopped'||m.type==='matchOver')DZ529.gatePending=null;
+  if(m.type==='roomStopped'||m.type==='matchOver')DZCOOP29.gatePending=null;
  });
 }
 const dz529PriorConnect=dz544Connect;
 dz544Connect=function(ws){dz529PriorConnect(ws);dz529Socket(ws)};
 function dz529Frame(now,dt){
  dz529TickFx(dt);
- if(!playing){if(DZ529.fx.length)for(const e of DZ529.fx)scene.remove(e.mesh);DZ529.fx.length=0}
+ if(!playing){if(DZCOOP29.fx.length)for(const e of DZCOOP29.fx)scene.remove(e.mesh);DZCOOP29.fx.length=0}
  dz529MotorTick(dt);dz529DrawBars();
- window.__DZ529_STATUS={version:DZ529.version,barSlots:5,inventory:player.slots.slice(),active:player.active,
-  localMoto:!!DZ529.motorLocal?.visible,remoteMotos:[...allies.values()].filter(a=>DZ529.motorRemote.get(a)?.visible).length,
-  motorsBuilt:DZ529.motorBuilt,networkFx:DZ529.fxReceived,projectiles:DZ529.fxMade,
+ window.__DZCOOP29_STATUS={version:DZCOOP29.version,barSlots:5,inventory:player.slots.slice(),active:player.active,
+  localMoto:!!DZCOOP29.motorLocal?.visible,remoteMotos:[...allies.values()].filter(a=>DZCOOP29.motorRemote.get(a)?.visible).length,
+  motorsBuilt:DZCOOP29.motorBuilt,networkFx:DZCOOP29.fxReceived,projectiles:DZCOOP29.fxMade,
   openedGates:interactions.filter(i=>i.id==='gate'&&i.opened).length,localPixel:dz529Pixel(hero),
   soldierHidden:!!(dz529Pixel(hero)&&(!DZ46.actor||!DZ46.actor.visible)&&!hero.userData?.body?.visible)};
 }
 const dz529PreviousFrame=dz540FrameMonitor;
 dz540FrameMonitor=function(now,dt){
  const r=dz529PreviousFrame(now,dt);
- try{dz529Frame(now,dt)}catch(err){if(++DZ529.errors<5)console.warn('Co-op upgrades visual fallback',err)}
+ try{dz529Frame(now,dt)}catch(err){if(++DZCOOP29.errors<5)console.warn('Co-op upgrades visual fallback',err)}
  return r;
 };
 window.addEventListener('dz529-smoke-moto',()=>{
