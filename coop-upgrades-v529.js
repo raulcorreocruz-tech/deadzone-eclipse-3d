@@ -29,11 +29,12 @@ function dz529MaskActor(root,pixel){
   }else if(root.userData.dz55Gear)root.userData.dz55Gear.visible=false;
   // Hide even meshes previously tagged "preserve" if they belong to the
   // historic soldier, not the held weapon. Do not mask the gun or its FX.
-  const allowed=rig?.mount;
+  const allowed=rig?.mount,arms=rig?.arms;
   root.traverse(obj=>{
    if(!obj.isMesh&&!obj.isSkinnedMesh)return;
-   let held=false;
-   for(let p=obj.parent;p&&p!==root;p=p.parent)if(p===allowed){held=true;break}
+   let held=false,inGrip=false;
+   for(let p=obj.parent;p&&p!==root;p=p.parent){if(p===allowed)held=true;if(p===arms)inGrip=true}
+   if(inGrip)return; // grip's parent visibility restores correctly for 3D avatars
    if(!held){
     if(obj.userData.dz531Preserve===true)DZ529.skinHidden++;
     obj.visible=held;
@@ -45,7 +46,10 @@ function dz529MaskActor(root,pixel){
    if(DZ52.skinGear)DZ52.skinGear.visible=true;
    if(DZ46.actor)DZ46.actor.visible=true;
    else if(body)body.visible=true;
-  }else if(root.userData.dz55Gear)root.userData.dz55Gear.visible=true;
+  }else{
+   if(root.userData.dz55Gear)root.userData.dz55Gear.visible=true;
+   if(body)body.visible=true;
+  }
   // Core restore is managed by dz531MaskLegacy. Grip components re-enable
   // themselves in dz535Frame each frame for actual humanoid/3D skins.
  }
