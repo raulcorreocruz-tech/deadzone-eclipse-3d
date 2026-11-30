@@ -8,6 +8,11 @@ assert(source.includes("'/api/live-rooms'"));
 assert(source.includes("type:'dz544CashResult'"));
 assert(source.includes("type:'dz544Fx'"));
 assert(source.includes("const v544=JSON.parse"));
+assert(source.includes("const v528=fs.readFileSync"),'World realism runtime must be loaded');
+assert(source.includes("html.includes('DEAD_ZONE_PATCH_528')"),'World realism must be installed in HTML');
+const world=fs.readFileSync(require('node:path').join(__dirname,'..','world-realism-v528.js'),'utf8');
+new vm.Script(world,{filename:'world-realism-v528.js'});
+for(const keyword of ['dz528InstallWorld','dz528SpawnProp','dz528GroundDetails','dz528VariantOf','dz528ApplyBudget'])assert(world.includes(keyword),'World realism missing '+keyword);
 console.log('GATEWAY SOURCE QA PASSED');
 // Render must verify real create/join/start/snapshot/FX WebSocket flows before deploying.
 const cp=require('node:child_process');
