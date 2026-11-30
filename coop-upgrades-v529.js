@@ -408,7 +408,7 @@ function dz529Socket(ws){
 }
 const dz529PriorConnect=dz544Connect;
 dz544Connect=function(ws){dz529PriorConnect(ws);dz529Socket(ws)};
-function dz529Frame(now,dt){
+function dzCoop29Frame(now,dt){
  dz529TickFx(dt);
  if(!playing){if(DZCOOP29.fx.length)for(const e of DZCOOP29.fx)scene.remove(e.mesh);DZCOOP29.fx.length=0}
  dz529MotorTick(dt);dz529DrawBars();
@@ -421,7 +421,7 @@ function dz529Frame(now,dt){
 const dz529PreviousFrame=dz540FrameMonitor;
 dz540FrameMonitor=function(now,dt){
  const r=dz529PreviousFrame(now,dt);
- try{dz529Frame(now,dt)}catch(err){if(++DZCOOP29.errors<5)console.warn('Co-op upgrades visual fallback',err)}
+ try{dzCoop29Frame(now,dt)}catch(err){if(++DZCOOP29.errors<5)console.warn('Co-op upgrades visual fallback',err)}
  return r;
 };
 window.addEventListener('dz529-smoke-moto',()=>{
