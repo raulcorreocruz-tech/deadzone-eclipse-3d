@@ -1,6 +1,12 @@
 {
   "releases": [
     {
+      "version": "5.25.27",
+      "date": "30 nov 2026",
+      "title": "ONLINE RECUPERADO: SALAS, PARTIDAS Y SINCRONIZACIÓN INDEPENDIENTES",
+      "detail": "Se añade un servidor WebSocket cooperativo autónomo a los servidores de recuperación, eliminando la dependencia del backend original caído para crear y unirse a salas. Incluye códigos de seis caracteres, lista de salas, inicio por anfitrión, hasta cuatro jugadores, incorporación en mitad de partida, sincronización de zombis/posiciones/disparos/efectos, rescate, armas, ventajas, chat de sala, señalización de voz y transferencia validada de puntos. Ambas webs se conectan al mismo servidor de salas. El historial y las cuentas originales de Supabase permanecen sin modificaciones; las funciones de cuenta siguen dependiendo del backend original y no se consideran restauradas hasta verificarlas. Se incluyen pruebas automáticas de dos clientes y unión tardía."
+    },
+    {
       "version": "5.25.26",
       "date": "27 nov 2026",
       "title": "RUBO Y SU HERMANO: PERSONAJES PERSONALIZADOS + MOVIMIENTO Y DISPARO",

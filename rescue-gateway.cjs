@@ -14,7 +14,7 @@ const crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 
 const HOST=String(process.env.UPSTREAM_URL||'https://deadzone-eclipse-coop.onrender.com').replace(/\/$/,'');
-const VERSION='5.25.26';
+const VERSION='5.25.27';
 const PORT=Number(process.env.PORT||10000);
 const SNAPSHOT=path.join(__dirname,'snapshot');
 const ENGINE_SNAPSHOT=path.join(SNAPSHOT,'index.html');
@@ -56,6 +56,8 @@ function patchClient(html){
   if(target<0)throw Error('Missing family character runtime anchor');
   html=html.slice(0,target)+v546+'\n'+html.slice(target);
  }
+ const gameWsUrl="new WebSocket(proto+'//'+location.host+'/ws')";
+ if(html.includes(gameWsUrl))html=html.replace(gameWsUrl,"new WebSocket('wss://deadzone-rubo-eclipse-3d.onrender.com/ws')");
  html=html.replace(/(<meta name="deadzone-build" content=")[^"]+(")/,'$1'+VERSION+'-recovered$2');
  html=html.replace('</head>','<meta name="deadzone-recovery" content="relay-v2"><!-- DEAD_ZONE_RECOVERY_GATEWAY_544 --></head>');
  return html;
@@ -197,21 +199,8 @@ function receiveFromUpstream(p,raw){
 }
 function sendRaw(ws,raw){if(ws.readyState===WebSocket.OPEN){try{ws.send(raw)}catch{}}}
 const wss=new WebSocketServer({noServer:true,maxPayload:64*1024,perMessageDeflate:false});
-wss.on('connection',ws=>{console.log('GATEWAY WS connected to bridge');
- const p={browser:ws,upstream:null,id:null,room:'',pendingRoom:'',skin:'soldado',name:'SURVIVIENTE',
-  running:false,isHost:false,backendBalance:750,upstreamBalance:750,walletDelta:0,
-  lastCash:0,fxWindowAt:0,fxCount:0,pendingPackets:[]};
- clients.add(p);
- const upstream=new WebSocket(HOST.replace(/^https:/,'wss:').replace(/^http:/,'ws:')+'/ws',{perMessageDeflate:false,handshakeTimeout:60000});
- p.upstream=upstream;
- upstream.on('open',()=>{console.log('GATEWAY upstream WS ready, pending packets:',p.pendingPackets.length);for(const pending of p.pendingPackets)upstream.send(pending);p.pendingPackets=[]});
- upstream.on('message',raw=>{const m=safeJson(String(raw));if(m?.type==='welcome'||m?.type==='error')console.log('GATEWAY upstream WS event',m.type);receiveFromUpstream(p,raw)});
- ws.on('message',raw=>receiveFromBrowser(p,raw));
- upstream.on('close',(code,reason)=>{if(ws.readyState===WebSocket.OPEN)ws.close(1011,'Servidor original desconectado')});
- upstream.on('error',e=>{console.warn('Upstream WS error',e.message);if(ws.readyState===WebSocket.OPEN)ws.close(1011,'No disponible')});
- ws.on('close',()=>{clients.delete(p);if(upstream.readyState===WebSocket.OPEN||upstream.readyState===WebSocket.CONNECTING)upstream.close()});
- ws.on('error',()=>{clients.delete(p);try{upstream.close()}catch{}});
-});
+const localCoop=require('./local-coop.cjs');
+wss.on('connection',ws=>localCoop.attach(ws));
 async function proxyHttp(req,res){
  const u=new URL(req.url,HOST);
  // Immutable local snapshot of the engine's critical JS and models; no origin request.
@@ -255,8 +244,15 @@ async function proxyHttp(req,res){
 const server=http.createServer(async(req,res)=>{
  try{
   const pathname=new URL(req.url,'http://local.invalid').pathname;
-  if(pathname==='/health'){json(res,200,{ok:!!clientHtml,mode:'recovered-live-relay',version:VERSION,upstream:lastBaseStatus,connectedPlayers:clients.size});return}
-  if(pathname==='/api/release-info'){json(res,200,{version:VERSION,title:'PERSONAJES RUBO Y SU HERMANO · DIRECCIONES Y DISPARO',date:'27 nov 2026'});return}
+  if(pathname==='/health'){json(res,200,{ok:!!clientHtml,mode:'standalone-multiplayer',online:true,version:VERSION,upstream:lastBaseStatus,connectedPlayers:[...localCoop.rooms.values()].reduce((n,r)=>n+r.players.size,0),rooms:localCoop.rooms.size});return}
+  if(pathname==='/api/live-rooms'){
+   if(String(req.headers.host||'').startsWith('deadzone-eclipse-coop-recovery.')){
+    const upstreamRooms=await fetch('https://deadzone-rubo-eclipse-3d.onrender.com/api/live-rooms',{signal:AbortSignal.timeout(30000),cache:'no-store'});
+    if(upstreamRooms.ok){json(res,200,await upstreamRooms.json());return}
+   }
+   json(res,200,localCoop.listRooms());return;
+  }
+  if(pathname==='/api/release-info'){json(res,200,{version:VERSION,title:'REPARACIÓN ONLINE · SALAS Y COOPERATIVO RECUPERADOS',date:'27 nov 2026'});return}
   if(pathname==='/release-notes.json'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'release-notes.json')));return}
   if(pathname==='/sw.js'){
    res.writeHead(200,{'content-type':'application/javascript; charset=utf-8','cache-control':'no-store'});

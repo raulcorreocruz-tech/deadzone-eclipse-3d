@@ -1,6 +1,6 @@
 {
   "name": "deadzone-eclipse-3d",
-  "version": "5.25.26",
+  "version": "5.25.27",
   "private": true,
   "scripts": {
     "build": "node setup.cjs",
