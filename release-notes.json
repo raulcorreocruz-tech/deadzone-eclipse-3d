@@ -1,6 +1,12 @@
 {
   "releases": [
     {
+      "version": "5.25.28",
+      "date": "30 nov 2026",
+      "title": "ESCENARIO 3D MÁS REALISTA Y ZOMBIS VARIADOS",
+      "detail": "Se añade una primera capa de decoración 3D por zonas con coches abandonados, contenedores oxidados, farolas, barreras de hormigón, bancos, palés, cajas, charcos y escombros. El escenario usa geometría y materiales reutilizados, detalles de suelo en instancias y distancia de visibilidad según calidad. Los infectados humanoides existentes mantienen sus modelos 3D y reciben cuatro variantes reproducibles de color, ropa deteriorada y accesorios sencillos. Las opciones gráficas de móvil regulan la densidad visual, sin alterar el protocolo WebSocket, las colisiones existentes ni los datos persistidos. Nuevas pruebas de arranque y cooperativo."
+    },
+    {
       "version": "5.25.27",
       "date": "30 nov 2026",
       "title": "ONLINE RECUPERADO: SALAS, PARTIDAS Y SINCRONIZACIÓN INDEPENDIENTES",
