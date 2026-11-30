@@ -9,6 +9,17 @@ const skins=new Set(['soldado','panda','rapero','vaquero','boxeador','infectado'
 const effects=new Set(['shot','turret','blast','storm','grenade','chicken','beam','explosion','special']);
 const prices=Object.freeze({cross:5500,chicken:5400,omni:7200,football:4200,whip:3900,slippers:2600,fumaweed:4500,rickportal:3700,ghoul:4100,pokeballs:3100});
 const perks=Object.freeze({salud:1800,recarga:1800,velocidad:1800,doble:2400,revivir:2500});
+// Fixed world gate registry: clients never choose prices or gate positions.
+const gates=Object.freeze({
+ fieldStairs:{cost:1250,x:-5,z:-11.1,label:'ABRIR ESCALERAS · 1250 PTS'},
+ fieldYard:{cost:1800,x:8.1,z:-28,label:'ABRIR PATIO · 1800 PTS'},
+ burger:{cost:1250,x:-31.9,z:-1,label:'ABRIR BAR · 1250 PTS'},
+ burgerPark:{cost:2200,x:-15,z:13.9,label:'ABRIR PARQUE · 2200 PTS'},
+ burgerStairs:{cost:1500,x:-8.9,z:8,label:'ABRIR PASILLO · 1500 PTS'},
+ stairsBath:{cost:1500,x:6.1,z:8,label:'ABRIR BAÑO · 1500 PTS'},
+ bathYard:{cost:1600,x:33.1,z:-1,label:'ABRIR SALIDA PATIO · 1600 PTS'},
+ parkNorth:{cost:2000,x:-31.9,z:32,label:'ABRIR ATRACCIONES · 2000 PTS'}
+});
 const number=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
 const send=(p,msg)=>{if(p&&p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<262144){try{p.ws.send(JSON.stringify(msg))}catch{}}};
 const userList=room=>[...room.players.values()].map(p=>({id:p.id,name:p.name,character:p.skin,skin:p.skin,host:p.id===room.host,downed:p.downed,ready:!!p.ready}));
@@ -51,7 +62,7 @@ function join(p,m){
  if(p.room){reject(p,'Ya estás conectado a otra sala');return}
  const isCreate=m.type==='create';
  const requested=typeof m.code==='string'?m.code.toUpperCase().trim():'';
- const room=isCreate?{code:code(),host:p.id,running:false,players:new Map(),chat:[],lastSnapshot:null,lastWave:1,turrets:[],createdAt:Date.now()}:rooms.get(requested);
+ const room=isCreate?{code:code(),host:p.id,running:false,players:new Map(),chat:[],lastSnapshot:null,lastWave:1,turrets:[],gates:new Set(),createdAt:Date.now()}:rooms.get(requested);
  if(!room){reject(p,'Sala inexistente o cerrada. Comprueba el código.');return}
  if(room.players.size>=4){reject(p,'La sala está llena (4 jugadores)');return}
  p.room=room;p.name=typeof m.name==='string'?m.name.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24)||'SUPERVIVIENTE':'SUPERVIVIENTE';
@@ -64,6 +75,7 @@ function join(p,m){
  if(room.running){
   send(p,{type:'started',host:room.host,players:userList(room),late:true,wave:room.lastWave||1});
   if(room.lastSnapshot)send(p,room.lastSnapshot);
+  send(p,{type:'dz529GateState',gates:[...room.gates]});
   for(const other of room.players.values()){
    if(other!==p&&other.lastBroadcast)send(p,other.lastBroadcast);
   }
@@ -80,7 +92,7 @@ function handle(p,m){
  if(m.type==='start'){
   if(p.id!==room.host)return reject(p,'Solo el anfitrión puede iniciar');
   if(room.running)return;
-  room.running=true;room.lastWave=1;room.lastSnapshot=null;room.turrets=[];
+  room.running=true;room.lastWave=1;room.lastSnapshot=null;room.turrets=[];room.gates=new Set();
   for(const peer of room.players.values()){peer.downed=false;peer.points=750;peer.perks.clear();peer.reviveTracking.clear();peer.lastState=null;peer.lastBroadcast=null;peer.reviveGraceUntil=0}
   broadcast(room,{type:'started',host:room.host,players:userList(room),wave:1,late:false});lobby(room);return;
  }
@@ -112,7 +124,7 @@ function handle(p,m){
   p.lastState={x:m.x,z:m.z,at:now};if(skins.has(m.skin))p.skin=m.skin;
   if(m.downed&&now>=p.reviveGraceUntil)p.downed=true;
   const packet={type:'state',id:p.id,name:p.name,character:p.skin,skin:p.skin,x:m.x,z:m.z,a:m.a,
-   hp:p.downed?0:(number(m.hp,0,250)?m.hp:100),weapon:typeof m.weapon==='string'?m.weapon.slice(0,35):'',moving:!!m.moving&&!p.downed,downed:p.downed};
+   hp:p.downed?0:(number(m.hp,0,250)?m.hp:100),weapon:typeof m.weapon==='string'?m.weapon.slice(0,35):'',moving:!!m.moving&&!p.downed,downed:p.downed,bike:!!m.bike&&!p.downed};
   p.lastBroadcast=packet;broadcast(room,packet,p);
   for(const other of room.players.values()){
    if(other===p||!other.lastState)continue;
@@ -131,8 +143,25 @@ function handle(p,m){
   if(!room.running||p.id!==room.host||!Array.isArray(m.zombies)||m.zombies.length>55||now-(room.snapshotAt||0)<70)return;
   room.snapshotAt=now;room.lastWave=number(m.wave,0,999)?m.wave:room.lastWave;
   const zombies=m.zombies.filter(z=>z&&['normal','runner','coloso','gritona','trepador','toxico','invocador','final','bruto','perro'].includes(z.kind)&&number(z.x,-100,100)&&number(z.z,-100,100)).map(z=>({id:typeof z.id==='string'||Number.isSafeInteger(z.id)?z.id:randomUUID(),kind:z.kind,x:z.x,z:z.z}));
-  const snap={type:'snapshot',wave:room.lastWave,spawn:Number.isInteger(m.spawn)?Math.max(0,Math.min(m.spawn,200)):0,zombies,gates:Array.isArray(m.gates)?m.gates.filter(s=>typeof s==='string').slice(0,30):[]};
+  const snap={type:'snapshot',wave:room.lastWave,spawn:Number.isInteger(m.spawn)?Math.max(0,Math.min(m.spawn,200)):0,zombies,gates:[...room.gates].map(id=>gates[id].label)};
   room.lastSnapshot=snap;broadcast(room,snap,p);return;
+ }
+ if(m.type==='dz529GateOpen'){
+  const gate=gates[m.gateId];
+  if(!room.running||p.downed||!gate)return reject(p,'Puerta no disponible en esta partida');
+  if(room.gates.has(m.gateId)){
+   send(p,{type:'dz529GateOpened',gateId:m.gateId,by:room.gateBy?.get(m.gateId)||'',cost:0,charged:false,balance:p.points});
+   return;
+  }
+  const pos=p.lastState,near=pos&&now-pos.at<3000&&Math.hypot(pos.x-gate.x,pos.z-gate.z)<4.4;
+  if(!near||p.points<gate.cost){
+   send(p,{type:'dz529GateRejected',gateId:m.gateId,balance:p.points,reason:!near?'ACÉRCATE A LA PUERTA':'PUNTOS INSUFICIENTES'});
+   return;
+  }
+  p.points-=gate.cost;room.gates.add(m.gateId);room.gateBy??=new Map();room.gateBy.set(m.gateId,p.id);
+  if(room.lastSnapshot)room.lastSnapshot.gates=[...room.gates].map(id=>gates[id].label);
+  broadcast(room,{type:'dz529GateOpened',gateId:m.gateId,by:p.id,cost:gate.cost,charged:true,balance:p.points});
+  return;
  }
  if(m.type==='fire'){
   if(!room.running||p.id===room.host||p.downed||!number(m.x,-57,57)||!number(m.z,-51,51)||!number(m.a,-7,7)||now-p.lastAction<35)return;
