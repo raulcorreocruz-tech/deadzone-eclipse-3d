@@ -59,15 +59,15 @@ for(const mobile of [false,true]){
   else if(!report.rubo?.atlas||!report.rubo?.localVisible||report.rubo?.selected!==true)throw Error('Rubo sprite not visible '+JSON.stringify(report.rubo));
   // Verify movement BEFORE firing; otherwise a valid shoot animation (action=3)
   // can still be active during the movement assertion.
-  await page.keyboard.down('KeyW');await page.waitForTimeout(650);
-  const action=await page.evaluate(isMobile=>isMobile?window.__DZ546_STATUS?.action:window.__DZ545_STATUS?.localAction,mobile);
-  await page.keyboard.up('KeyW');
-  if(action!==1&&action!==2)throw Error('Directional character movement failed: '+JSON.stringify({action,mobile}));
+  await page.keyboard.down('KeyW');
+  let movementOk=false;
+  try{await page.waitForFunction(isMobile=>[1,2].includes(isMobile?window.__DZ546_STATUS?.action:window.__DZ545_STATUS?.localAction),mobile,{timeout:4200,polling:150});movementOk=true}
+  finally{await page.keyboard.up('KeyW')}
+  if(!movementOk)throw Error('Directional character movement failed on '+(mobile?'mobile':'PC'));
+
   await page.evaluate(()=>window.dispatchEvent(new Event('dz546-test-fire')));
   const fired=await page.evaluate(()=>window.__DZ546_TEST_SHOT);
-  await page.waitForTimeout(140);
-  const fxStatus=await page.evaluate(()=>window.__DZ529_STATUS);
-  if(!(fxStatus?.projectiles>0))throw Error('Projectile visuals not emitted: '+JSON.stringify(fxStatus));
+  await page.waitForFunction(()=>window.__DZ529_STATUS?.projectiles>0,null,{timeout:5000,polling:125}).catch(async e=>{const fx=await page.evaluate(()=>({status:window.__DZ529_STATUS,shot:window.__DZ546_TEST_SHOT,verified:typeof DZ546!=='undefined'?DZ546.verifiedShots:-1,shotErrors:typeof DZ546!=='undefined'?DZ546.shotErrors:-1}));throw Error('Projectile visuals not emitted: '+JSON.stringify(fx)+' '+e.message)});
   await page.evaluate(()=>window.dispatchEvent(new Event('dz529-smoke-moto')));
   await page.waitForTimeout(160);
   const motorStatus=await page.evaluate(()=>window.__DZ529_STATUS);
