@@ -9,6 +9,9 @@ on:
       - 'playable-family-v546.js'
       - 'snapshot/assets/hermano_playable_48c.png'
       - 'snapshot/assets/rubo_playable_48c.png'
+      - 'local-coop.cjs'
+      - 'tests/qa-local-coop.cjs'
+      - 'tests/qa-recovery-online-live.cjs'
       - 'tests/qa-recovery-live.mjs'
       - '.github/workflows/qa-recovery-live.yml'
 permissions:
@@ -24,6 +27,12 @@ jobs:
           node-version: '22'
       - name: Install Playwright
         run: npm install --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Test local multiplayer rules
+        run: node tests/qa-local-coop.cjs
+      - name: Test real production WebSocket (host, guest, join, shots)
+        env:
+          DZ_URL: https://deadzone-rubo-eclipse-3d.onrender.com/
+        run: node tests/qa-recovery-online-live.cjs
       - name: Test live PC and Android landscape
         env:
           DZ_URL: https://deadzone-rubo-eclipse-3d.onrender.com/
