@@ -39,6 +39,7 @@ for(const mobile of [false,true]){
    startClosed:document.querySelector('#mainMenu')?.classList.contains('hidden'),
    hudOpen:!document.querySelector('#hud')?.classList.contains('hidden'),
    status:window.__DZ544_STATUS,
+   world:window.__DZ528_STATUS,
    mask:window.__DZ544_MASK,
    rubo:window.__DZ545_STATUS,
    brother:window.__DZ546_STATUS,
@@ -47,6 +48,8 @@ for(const mobile of [false,true]){
   }));
   if(!report.startClosed||!report.hudOpen)throw Error('Game did not start '+JSON.stringify(report));
   if(!report.status||report.status.version!=='5.25.24')throw Error('v544 runtime missing');
+  if(!report.world?.installed||report.world.version!=='5.25.28'||report.world.props<12||report.world.visibleProps<1)throw Error('3D world realism missing: '+JSON.stringify(report.world));
+  if(report.world.zombieVariants!==4)throw Error('Zombie variations unavailable '+JSON.stringify(report.world));
   if(report.mask?.renderedPixelSkins>0&&report.mask.localLegacyVisible!==0)throw Error('3D soldier visible with sprite '+JSON.stringify(report.mask));
   if(mobile){if(!report.brother?.atlas||!report.brother?.visible||report.brother?.skin!=='hermano_personal')throw Error('Brother sprite not visible '+JSON.stringify(report.brother));}
   else if(!report.rubo?.atlas||!report.rubo?.localVisible||report.rubo?.selected!==true)throw Error('Rubo sprite not visible '+JSON.stringify(report.rubo));
