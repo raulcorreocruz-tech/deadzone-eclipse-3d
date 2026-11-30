@@ -7,6 +7,8 @@ on:
       - 'rescue-gateway.cjs'
       - 'rubo-client-runtime.js'
       - 'playable-family-v546.js'
+      - 'world-realism-v528.js'
+      - 'release-notes.json'
       - 'snapshot/assets/hermano_playable_48c.png'
       - 'snapshot/assets/rubo_playable_48c.png'
       - 'local-coop.cjs'
