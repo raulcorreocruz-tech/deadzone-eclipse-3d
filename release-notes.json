@@ -1,6 +1,12 @@
 {
   "releases": [
     {
+      "version": "5.25.29",
+      "date": "30 nov 2026",
+      "title": "ONLINE MEJORADO: EFECTOS DE ARMAS, MOTO 3D, SKINS SIN SOLDADO, CINCO RANURAS Y PUERTAS ÚNICAS",
+      "detail": "Se corrige el doble cobro de puertas: el servidor mantiene las ocho puertas del mapa, comprueba posición y puntos del jugador, cobra una sola vez, informa a todo el equipo al instante y entrega las puertas abiertas a quienes entran tarde. Las motos ahora tienen un modelo 3D propio con ruedas, depósito, asiento, faros, motor y manillar que sigue al jugador durante la habilidad y se visualiza en compañeros online; conservan los 18 segundos y los tres impactos existentes. Las armas normales reciben proyectiles luminosos animados más duraderos y las especiales un efecto adicional visible por WebSocket, tanto para anfitrión como para invitado. La barra ofrece cinco ranuras, selección con las teclas 1–5, cambio por toque/clic, y reordenación mediante arrastre o controles en móviles. Se ocultan las partes del soldado bajo las skins pixel-art de Rubo, su hermano y otros personajes; las manos del modelo 3D ya no se superponen. Se mantienen los datos originales de cuentas intactos. Son necesarias pruebas físicas entre dos móviles para verificar rendimiento y efectos prolongados."
+    },
+    {
       "version": "5.25.28",
       "date": "30 nov 2026",
       "title": "ESCENARIO 3D MÁS REALISTA Y ZOMBIS VARIADOS",
