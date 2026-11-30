@@ -40,6 +40,8 @@ for(const mobile of [false,true]){
    hudOpen:!document.querySelector('#hud')?.classList.contains('hidden'),
    status:window.__DZ544_STATUS,
    world:window.__DZ528_STATUS,
+   upgrades:window.__DZ529_STATUS,
+   skinStrict:window.__DZ529_SKINS,
    mask:window.__DZ544_MASK,
    rubo:window.__DZ545_STATUS,
    brother:window.__DZ546_STATUS,
@@ -50,6 +52,8 @@ for(const mobile of [false,true]){
   if(!report.status||report.status.version!=='5.25.24')throw Error('v544 runtime missing');
   if(!report.world?.installed||report.world.version!=='5.25.28'||report.world.props<12||report.world.visibleProps<1)throw Error('3D world realism missing: '+JSON.stringify(report.world));
   if(report.world.zombieVariants!==4)throw Error('Zombie variations unavailable '+JSON.stringify(report.world));
+  if(report.upgrades?.version!=='5.25.29'||report.upgrades.barSlots!==5||report.upgrades.localPixel!==true||!report.upgrades.soldierHidden)throw Error('Co-op upgrade missing or soldier still overlapping: '+JSON.stringify(report));
+  if(report.skinStrict?.localSoldierVisible||report.skinStrict?.localBodyVisible)throw Error('Underlying 3D soldier visible beneath pixel skin: '+JSON.stringify(report.skinStrict));
   if(report.mask?.renderedPixelSkins>0&&report.mask.localLegacyVisible!==0)throw Error('3D soldier visible with sprite '+JSON.stringify(report.mask));
   if(mobile){if(!report.brother?.atlas||!report.brother?.visible||report.brother?.skin!=='hermano_personal')throw Error('Brother sprite not visible '+JSON.stringify(report.brother));}
   else if(!report.rubo?.atlas||!report.rubo?.localVisible||report.rubo?.selected!==true)throw Error('Rubo sprite not visible '+JSON.stringify(report.rubo));
@@ -61,6 +65,13 @@ for(const mobile of [false,true]){
   if(action!==1&&action!==2)throw Error('Directional character movement failed: '+JSON.stringify({action,mobile}));
   await page.evaluate(()=>window.dispatchEvent(new Event('dz546-test-fire')));
   const fired=await page.evaluate(()=>window.__DZ546_TEST_SHOT);
+  await page.waitForTimeout(140);
+  const fxStatus=await page.evaluate(()=>window.__DZ529_STATUS);
+  if(!(fxStatus?.projectiles>0))throw Error('Projectile visuals not emitted: '+JSON.stringify(fxStatus));
+  await page.evaluate(()=>window.dispatchEvent(new Event('dz529-smoke-moto')));
+  await page.waitForTimeout(160);
+  const motorStatus=await page.evaluate(()=>window.__DZ529_STATUS);
+  if(!motorStatus?.localMoto||motorStatus.motorsBuilt<1)throw Error('Purchased motorcycle does not have a 3D mesh: '+JSON.stringify(motorStatus));
   if(!fired?.fired||!(fired.after.bullets>fired.before.bullets||fired.after.mag<fired.before.mag))throw Error('Weapon did not fire a real projectile '+JSON.stringify(fired));
   await page.keyboard.press('KeyB');
   await page.waitForTimeout(700);
@@ -69,7 +80,7 @@ for(const mobile of [false,true]){
    points:document.querySelector('#dz544-shop-points')?.textContent,
    slots:document.querySelectorAll('#dz544-slots button').length
   }));
-  if(armory.open&&(!armory.points?.includes('PTS')||armory.slots!==3))throw Error('Armory broken '+JSON.stringify(armory));
+  if(armory.open&&(!armory.points?.includes('PTS')||armory.slots!==5))throw Error('Armory broken '+JSON.stringify(armory));
   await fs.mkdir('recovery-qa',{recursive:true});
   await page.screenshot({path:'recovery-qa/'+(mobile?'mobile':'desktop')+'.png',fullPage:false}).catch(()=>{});
   if(fatal.length)throw Error('JS runtime error: '+JSON.stringify(fatal.slice(0,12)));
