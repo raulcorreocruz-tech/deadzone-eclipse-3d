@@ -87,7 +87,6 @@ function dz529FxMake(x,z,a,weapon,burst=false){
 const dz529PriorVisualShot=dz544VisualShot;
 dz544VisualShot=function(x,z,a,weapon,remote){
  dz529PriorVisualShot(x,z,a,weapon,remote);
- dz529FxMake(x,z,a,weapon,false);
 };
 function dz529SpecialBurst(x,z,a,weapon){
  dz529FxMake(x,z,a,weapon,true);
@@ -121,11 +120,15 @@ const dz529PriorShoot=shoot;
 shoot=function(...args){
  const previous=DZ546.verifiedShots;
  const result=dz529PriorShoot(...args);
- if(DZ546.verifiedShots>previous&&coop.active){
+ if(DZ546.verifiedShots>previous){
   const w=weapon();
+  try{dz529FxMake(player.x,player.z,player.angle,w?.name||'Pistola',false)}
+  catch(err){if(++DZCOOP29.errors<5)console.warn('Visible local projectile fallback',err)}
+  if(coop.active){
   if(w?.category==='Armas especiales'||/pollo|omni|tormenta|crucifijo|portal|ghoul|fumaweed|lanzachanclas|pokeball/i.test(w?.name||'')){
    dz544SendFx('special',player.x,player.z,player.angle,w.name);
    dz529SpecialBurst(player.x,player.z,player.angle,w.name);
+  }
   }
  }
  return result;
@@ -386,6 +389,7 @@ function dz529Socket(ws){
   let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='dz544Fx'&&m.id!==coop.id){
    DZCOOP29.fxReceived++;
+   if(m.kind==='shot')dz529FxMake(m.x,m.z,m.a,m.weapon||'Pistola',false);
    if(m.kind==='special'||m.kind==='beam'||m.kind==='storm')dz529SpecialBurst(m.x,m.z,m.a,m.weapon||'Arma especial');
   }
   if(m.type==='state'&&m.id!==coop.id){
