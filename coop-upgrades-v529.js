@@ -424,4 +424,7 @@ dz540FrameMonitor=function(now,dt){
  try{dz529Frame(now,dt)}catch(err){if(++DZ529.errors<5)console.warn('Co-op upgrades visual fallback',err)}
  return r;
 };
+window.addEventListener('dz529-smoke-moto',()=>{
+ if(new URLSearchParams(location.search).has('smoke')&&playing){player.moto=1.5;player.motoHits=0}
+});
 queueMicrotask(()=>{dz529InstallStyle();dz529DrawBars(true);dz529Socket(coop.ws)});
