@@ -73,10 +73,32 @@ function client(){
   await host.until('remoteFire',m=>m.id===join.id);
   guest.send({type:'dz544Fx',kind:'shot',x:-22,z:-31,a:0.4,weapon:'M1911',seq:1});
   await host.until('dz544Fx',m=>m.id===join.id&&m.kind==='shot');
+  guest.send({type:'dz544Fx',kind:'special',x:-22,z:-31,a:0.4,weapon:'Portal de Rick y Morty',seq:2});
+  await host.until('dz544Fx',m=>m.id===join.id&&m.kind==='special');
+  // Real production check: one gate payment, visible to all peers, no repeat charge.
+  host.send({type:'dz544HostBalance',balance:4500});
+  host.send({type:'state',x:-5,z:-11,a:0,hp:100,weapon:'M1911',skin:'rubo_personal',moving:false,bike:true});
+  await guest.until('state',m=>m.id===room.id&&m.bike===true);
+  host.send({type:'dz529GateOpen',gateId:'fieldStairs'});
+  const firstGate=await guest.until('dz529GateOpened',m=>m.gateId==='fieldStairs'&&m.charged===true);
+  assert.equal(firstGate.by,room.id);
+  const ownGate=await host.until('dz529GateOpened',m=>m.gateId==='fieldStairs'&&m.charged===true);
+  assert.equal(ownGate.balance,3250);
+  guest.send({type:'dz529GateOpen',gateId:'fieldStairs'});
+  const noDouble=await guest.until('dz529GateOpened',m=>m.gateId==='fieldStairs'&&m.charged===false);
+  assert.equal(noDouble.balance,750);
+  host.send({type:'award',id:join.id,points:3000});
+  await guest.until('award',m=>m.points===3000);
+  guest.send({type:'state',x:8,z:-28,a:0,hp:100,weapon:'M1911',skin:'hermano_personal'});
+  guest.send({type:'dz529GateOpen',gateId:'fieldYard'});
+  const guestGate=await host.until('dz529GateOpened',m=>m.gateId==='fieldYard'&&m.charged===true);
+  assert.equal(guestGate.by,join.id);
   late.send({type:'join',code:room.code,name:'QA-LATE',skin:'panda'});
   await late.until('welcome');
   await late.until('started',m=>m.late===true&&m.wave===7);
-  await late.until('snapshot',m=>m.wave===7&&m.zombies.length===1);
+  const lateSnapshot=await late.until('snapshot',m=>m.wave===7&&m.zombies.length===1);
+  assert.equal(lateSnapshot.gates.length,2,'Doors must be shared with late joiners');
+  await late.until('dz529GateState',m=>m.gates.length===2);
   invalid.send({type:'join',code:'QQQQQQ',name:'QA-INVALID'});
   await invalid.until('error',m=>/inexistente/i.test(m.message));
   host.send({type:'dz544HostBalance',balance:1500});
@@ -84,7 +106,7 @@ function client(){
   await guest.until('dz544CashResult',m=>m.ok===true);
   host.send({type:'end'});
   await guest.until('roomStopped');
-  console.log('RECOVERY LIVE ONLINE PASSED '+JSON.stringify({version:status.version,websocket:wsUrl,roomCreation:true,guestJoin:true,start:true,movementSync:true,zombieSync:true,fire:true,effects:true,lateJoin:true,directory:true,pointsTransfer:true,end:true}));
+  console.log('RECOVERY LIVE ONLINE PASSED '+JSON.stringify({version:status.version,websocket:wsUrl,roomCreation:true,guestJoin:true,start:true,movementSync:true,zombieSync:true,fire:true,effects:true,specialFx:true,sharedGates:true,guestGate:true,noDoubleCharge:true,motorSync:true,lateJoin:true,directory:true,pointsTransfer:true,end:true}));
  }finally{
   for(const c of [host,guest,late,invalid]){
    try{c.socket.terminate()}catch{}
