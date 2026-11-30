@@ -8,6 +8,7 @@ on:
       - 'rubo-client-runtime.js'
       - 'playable-family-v546.js'
       - 'world-realism-v528.js'
+      - 'coop-upgrades-v529.js'
       - 'release-notes.json'
       - 'snapshot/assets/hermano_playable_48c.png'
       - 'snapshot/assets/rubo_playable_48c.png'
