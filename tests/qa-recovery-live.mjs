@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 const BASE=process.env.DZ_URL||'https://deadzone-rubo-eclipse-3d.onrender.com/';
+const RELEASE=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];const results=[];
 for(const mobile of [false,true]){
@@ -23,7 +24,7 @@ for(const mobile of [false,true]){
   const selected=await page.evaluate(()=>localStorage.getItem('deadzone_skin_v43'));
   if(selected!==(mobile?'hermano_personal':'rubo_personal'))throw Error('Skin selection not saved '+selected);
   const meta=await page.locator('meta[name="deadzone-build"]').getAttribute('content');
-  if(!meta?.startsWith('5.25.26-'))throw Error('Incorrect build '+meta);
+  if(!meta?.startsWith(RELEASE+'-'))throw Error('Incorrect build '+meta);
   const vars=await page.evaluate(()=>({status:typeof window.__DZ544_STATUS,canvas:!!document.querySelector('#game canvas'),menu:!!document.querySelector('#mainMenu')}));
   if(!vars.menu)throw Error('Game main menu missing');
   await page.locator('#start').click({timeout:15000});
