@@ -1,5 +1,5 @@
 
-// DEAD_ZONE_PATCH_528 — atmospheric 3D set dressing and varied infected.
+// DEAD_ZONE_WORLD_REALISM_528 — atmospheric 3D set dressing and varied infected.
 // Static deterministic scene dressing: no WebSocket messages, no extra downloads,
 // no modifications to persistent data, spawn points, doors or co-op authority.
 const DZ528={version:'5.25.28',installed:false,props:[],staticCount:0,zombiesStyled:0,
