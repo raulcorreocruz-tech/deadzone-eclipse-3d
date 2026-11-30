@@ -59,7 +59,7 @@ dz531EnsurePixelOnly=function(){
  const out=dz529PriorMask();
  dz529MaskActor(hero,dz529Pixel(hero));
  for(const ally of allies.values())dz529MaskActor(ally,dz529Pixel(ally));
- window.__DZCOOP29_SKINS={localPixel:dz529Pixel(hero),localBodyVisible:!!hero.userData?.body?.visible,
+ window.__DZ529_SKINS={localPixel:dz529Pixel(hero),localBodyVisible:!!hero.userData?.body?.visible,
   localSoldierVisible:!!DZ46.actor?.visible,remotePixel:[...allies.values()].filter(dz529Pixel).length,
   preservedArmorHidden:DZCOOP29.skinHidden};
  return out;
@@ -412,7 +412,7 @@ function dz529Frame(now,dt){
  dz529TickFx(dt);
  if(!playing){if(DZCOOP29.fx.length)for(const e of DZCOOP29.fx)scene.remove(e.mesh);DZCOOP29.fx.length=0}
  dz529MotorTick(dt);dz529DrawBars();
- window.__DZCOOP29_STATUS={version:DZCOOP29.version,barSlots:5,inventory:player.slots.slice(),active:player.active,
+ window.__DZ529_STATUS={version:DZCOOP29.version,barSlots:5,inventory:player.slots.slice(),active:player.active,
   localMoto:!!DZCOOP29.motorLocal?.visible,remoteMotos:[...allies.values()].filter(a=>DZCOOP29.motorRemote.get(a)?.visible).length,
   motorsBuilt:DZCOOP29.motorBuilt,networkFx:DZCOOP29.fxReceived,projectiles:DZCOOP29.fxMade,
   openedGates:interactions.filter(i=>i.id==='gate'&&i.opened).length,localPixel:dz529Pixel(hero),
