@@ -1,9 +1,9 @@
 
 // DEAD_ZONE_WORLD_REALISM_528 — atmospheric 3D set dressing and varied infected.
-// Static deterministic scene dressing: no WebSocket messages, no extra downloads,
+// Static deterministic scene dressing: optional local GLBs, no WebSocket messages,
 // no modifications to persistent data, spawn points, doors or co-op authority.
 const DZ528={version:'5.25.28',installed:false,props:[],staticCount:0,zombiesStyled:0,
- low:[],medium:[],high:[],lastQuality:'',lastVisualCheck:0,failures:0};
+ low:[],medium:[],high:[],lastQuality:'',lastVisualCheck:0,failures:0,importedProps:0};
 const dz528Geo={
  box:new THREE.BoxGeometry(1,1,1),
  cylinder:new THREE.CylinderGeometry(1,1,1,10),
@@ -100,6 +100,42 @@ function dz528Crate(g){
  for(const z of [-.40,.40])dz528Box(g,dz528Mat.steel,0,.46,z,.89,.06,.045);
  dz528Box(g,dz528Mat.steel,0,.92,0,1,.08,1);
 }
+const DZ528_URBAN_MODELS={
+ lamp:['street-light',5.3],barrier:['traffic-barrier',1.18],
+ pallet:['broken-pallet',.48],hydrant:['fire-hydrant',.78]
+};
+function dz528Hydrant(g){
+ dz528Cyl(g,dz528Mat.rust,0,.33,0,.18,.66);
+ dz528Cyl(g,dz528Mat.pale,0,.69,0,.19,.12);
+ dz528Box(g,dz528Mat.steel,0,.44,0,.53,.17,.19);
+}
+function dz528LoadUrbanModels(){
+ const loader=new GLTFLoader();
+ for(const [kind,[name,height]] of Object.entries(DZ528_URBAN_MODELS)){
+  const entries=DZ528.props.filter(p=>p.kind===kind);
+  if(!entries.length)continue;
+  loader.load('/assets/cc0-urban/'+name+'.glb',({scene:model})=>{
+   if(!model)return;
+   try{
+    model.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+    if(!Number.isFinite(size.y)||size.y<.01)return;
+    const center=box.getCenter(new THREE.Vector3()),scale=height/size.y;
+    const wrapper=new THREE.Group();
+    wrapper.name='dz528-urban-'+kind;
+    model.position.x-=center.x;model.position.y-=box.min.y;model.position.z-=center.z;
+    wrapper.scale.setScalar(scale);wrapper.add(model);
+    wrapper.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+    for(const entry of entries){
+     // Reuse loaded geometry/materials; do not keep both visual representations.
+     const replacement=wrapper.clone(true);
+     entry.group.clear();entry.group.add(replacement);
+     DZ528.importedProps++;
+    }
+   }catch(err){console.warn('Urban prop kept its procedural fallback',kind,err);}
+  },undefined,()=>{/* The procedural prop stays visible if the GLB is unavailable. */});
+ }
+}
 function dz528SpawnProp(kind,x,z,rotation,tier){
  // blocked() checks map walls/doors. Decorations are visual only in this first release.
  if(typeof blocked==='function'&&blocked(x,z,1.35))return false;
@@ -110,6 +146,7 @@ function dz528SpawnProp(kind,x,z,rotation,tier){
  else if(kind==='barrier')dz528Barrier(g);
  else if(kind==='bench')dz528Bench(g);
  else if(kind==='pallet')dz528Pallet(g);
+ else if(kind==='hydrant')dz528Hydrant(g);
  else dz528Crate(g);
  scene.add(g);DZ528.props.push({group:g,x,z,tier,kind});
  (tier===0?DZ528.low:tier===1?DZ528.medium:DZ528.high).push(g);
@@ -168,7 +205,7 @@ function dz528ApplyBudget(){
  for(const m of DZ528.medium)if(m.isInstancedMesh)m.visible=max>=1;
  for(const m of DZ528.high)if(m.isInstancedMesh)m.visible=max>=2;
  DZ528.lastQuality=q;
- window.__DZ528_STATUS={version:DZ528.version,installed:DZ528.installed,props:DZ528.staticCount,visibleProps:DZ528.props.filter(p=>p.group.visible).length,zombieVariants:4,activeStyledZombies:zombies.filter(z=>z.dz528Variant!==undefined).length,quality:q};
+ window.__DZ528_STATUS={version:DZ528.version,installed:DZ528.installed,props:DZ528.staticCount,visibleProps:DZ528.props.filter(p=>p.group.visible).length,importedProps:DZ528.importedProps,zombieVariants:4,activeStyledZombies:zombies.filter(z=>z.dz528Variant!==undefined).length,quality:q};
 }
 function dz528InstallWorld(){
  if(DZ528.installed)return;
@@ -177,6 +214,7 @@ function dz528InstallWorld(){
  ['car',-43,-46, .14,0],['car',48,-12,.34,0],['dumpster',-14,8,-.4,0],
  ['lamp',-38,-46,0,0],['barrier',51,42,.35,0],['bench',-51,43,0,0],
  ['pallet',44,-18,-.2,0],['crate',31,-8,.5,0],
+ ['hydrant',-27,-38,.17,0],['hydrant',46,33,-.37,1],
  ['car',-49,9,-.6,1],['dumpster',47,37,.4,1],['lamp',54,5,.3,1],
  ['barrier',-33,44,.4,1],['bench',-34,20,1.15,1],['pallet',53,-36,.6,1],
  ['crate',-18,9,.2,1],['crate',29,8,.35,1],['lamp',5,42,.3,1],
@@ -186,6 +224,9 @@ function dz528InstallWorld(){
  for(const [kind,x,z,a,tier] of layout)dz528SpawnProp(kind,x,z,a,tier);
  dz528GroundDetails();
  dz528ApplyBudget();
+ // Fetch non-critical scenery after first paint; keep offline-safe procedural props.
+ if(typeof requestIdleCallback==='function')requestIdleCallback(dz528LoadUrbanModels,{timeout:3500});
+ else setTimeout(dz528LoadUrbanModels,900);
 }
 function dz528VariantOf(z){
  // Deterministic across browsers: a given host-spawned infected keeps its appearance.

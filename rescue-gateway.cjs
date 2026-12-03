@@ -14,7 +14,8 @@ const crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 
 const HOST=String(process.env.UPSTREAM_URL||'https://deadzone-eclipse-coop.onrender.com').replace(/\/$/,'');
-const VERSION='5.25.29';
+const VERSION='5.25.30';
+const RELEASE_INFO={version:VERSION,date:'3 dic 2026',title:'ZOMBIS ARTICULADOS · MAPA 3D · OPTIMIZACIÓN MÓVIL',detail:'Los zombis cercanos articulan cadera y rodillas, con un modelo más ligero. Las farolas, barreras, palés e hidrantes 3D se cargan sin bloquear el arranque. Los disparos e impactos reutilizan efectos y el modo Bajo de móvil mantiene los modelos ligeros. No cambian las reglas de puntuación, armas, salas ni partidas guardadas.'};
 const PORT=Number(process.env.PORT||10000);
 const SNAPSHOT=path.join(__dirname,'snapshot');
 const ENGINE_SNAPSHOT=path.join(SNAPSHOT,'index.html');
@@ -33,6 +34,7 @@ const v545=fs.readFileSync(path.join(__dirname,'rubo-client-runtime.js'),'utf8')
 const v546=fs.readFileSync(path.join(__dirname,'playable-family-v546.js'),'utf8');
 const v528=fs.readFileSync(path.join(__dirname,'world-realism-v528.js'),'utf8');
 const v529=fs.readFileSync(path.join(__dirname,'coop-upgrades-v529.js'),'utf8');
+const v530=fs.readFileSync(path.join(__dirname,'polish-v530.js'),'utf8');
 const safeJson=(s)=>{try{return JSON.parse(s)}catch{return null}};
 const goodCoord=n=>typeof n==='number'&&Number.isFinite(n)&&n>=-100&&n<=100;
 function patchClient(html){
@@ -42,9 +44,11 @@ function patchClient(html){
   const index=html.indexOf('function dzGun(){');
   html=html.slice(0,index)+v544+'\n'+html.slice(index);
  }
- const notes={version:VERSION,date:'30 nov 2026',title:'COOPERATIVO: PUERTAS COMPARTIDAS · MOTO 3D · 5 ARMAS · SKINS LIMPIAS',detail:'Las puertas abiertas se sincronizan entre todos los jugadores y se pagan una sola vez. Las motos compradas en partida se representan como auténticos vehículos 3D con ruedas, depósito, asiento y luces, visibles también en los aliados online. La barra de armas crece a cinco ranuras, con selección directa 1–5, reordenación por arrastre en PC y botones de orden en móvil. Las skins pixel-art ya no muestran el soldado y los brazos 3D subyacentes. Los disparos normales disponen de trazadoras animadas más duraderas y las armas especiales generan efectos de proyectil y destello replicados por WebSocket. Controles, efectos y puertos de red continúan siendo compatibles con la versión de recuperación.'};
- if(html.includes('const DZ538_RELEASES=[')&&!html.includes('"version":"'+VERSION+'","date":"30 nov 2026"')){
-  html=html.replace('const DZ538_RELEASES=[','const DZ538_RELEASES=['+JSON.stringify(notes)+',');
+ const notes={version:'5.25.29',date:'30 nov 2026',title:'COOPERATIVO: PUERTAS COMPARTIDAS · MOTO 3D · 5 ARMAS · SKINS LIMPIAS',detail:'Las puertas abiertas se sincronizan entre todos los jugadores y se pagan una sola vez. Las motos compradas en partida se representan como auténticos vehículos 3D con ruedas, depósito, asiento y luces, visibles también en los aliados online. La barra de armas crece a cinco ranuras, con selección directa 1–5, reordenación por arrastre en PC y botones de orden en móvil. Las skins pixel-art ya no muestran el soldado y los brazos 3D subyacentes. Los disparos normales disponen de trazadoras animadas más duraderas y las armas especiales generan efectos de proyectil y destello replicados por WebSocket. Controles, efectos y puertos de red continúan siendo compatibles con la versión de recuperación.'};
+ for(const entry of [notes,RELEASE_INFO]){
+  if(html.includes('const DZ538_RELEASES=[')&&!html.includes('"version":"'+entry.version+'","date":"'+entry.date+'"')){
+   html=html.replace('const DZ538_RELEASES=[','const DZ538_RELEASES=['+JSON.stringify(entry)+',');
+  }
  }
  if(!html.includes('DEAD_ZONE_PATCH_545')){
   const target=html.indexOf('function dzGun(){');
@@ -67,6 +71,12 @@ function patchClient(html){
   const target=html.indexOf('function dzGun(){');
   if(target<0)throw Error('Missing coop upgrades insertion anchor');
   html=html.slice(0,target)+v529+'\n'+html.slice(target);
+ }
+ if(!html.includes('DEAD_ZONE_RELEASE_POLISH_530')){
+  const target=html.indexOf('function dzGun(){');
+  if(target<0)throw Error('Missing release polish insertion anchor');
+  const imports="import {mergeGeometries as dzRel30MergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';";
+  html=html.slice(0,target)+imports+'\n'+v530+'\n'+html.slice(target);
  }
  const gameWsUrl="new WebSocket(proto+'//'+location.host+'/ws')";
  if(html.includes(gameWsUrl))html=html.replace(gameWsUrl,"new WebSocket('wss://deadzone-rubo-eclipse-3d.onrender.com/ws')");
@@ -264,7 +274,7 @@ const server=http.createServer(async(req,res)=>{
    }
    json(res,200,localCoop.listRooms());return;
   }
-  if(pathname==='/api/release-info'){json(res,200,{version:VERSION,title:'REPARACIÓN ONLINE · SALAS Y COOPERATIVO RECUPERADOS',date:'27 nov 2026'});return}
+  if(pathname==='/api/release-info'){json(res,200,RELEASE_INFO);return}
   if(pathname==='/release-notes.json'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'release-notes.json')));return}
   if(pathname==='/sw.js'){
    res.writeHead(200,{'content-type':'application/javascript; charset=utf-8','cache-control':'no-store'});
